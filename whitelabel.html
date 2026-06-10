@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixel Agents · Console White-Label</title>
+    <style>
+      :root {
+        --bg: #0a0c12; --panel: #11141d; --panel-2: #161a26; --line: #232a3b;
+        --txt: #d4d9e8; --muted: #79839c; --faint: #515a73;
+        --accent: #f5a623; --accent-dim: #6a4e16;
+        --ok: #36d399;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        background: var(--bg); color: var(--txt); overflow: hidden;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        display: flex; flex-direction: column;
+      }
+      /* ── top bar ─────────────────────────────────────────────────────────── */
+      header {
+        flex: 0 0 auto; display: flex; align-items: center; gap: 18px;
+        padding: 10px 16px; background: linear-gradient(180deg, #0e1119, #0a0c12);
+        border-bottom: 1px solid var(--line); z-index: 30;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+      .brand .glyph {
+        width: 26px; height: 26px; border-radius: 6px; flex: 0 0 auto;
+        background: repeating-conic-gradient(#f5a623 0 25%, #1b1e2a 0 50%) 0 0 / 13px 13px;
+        box-shadow: inset 0 0 0 1px #2c3346;
+      }
+      .brand b { font-size: 14px; letter-spacing: .3px; }
+      .brand small { display: block; font-size: 10px; color: var(--faint); letter-spacing: 1.5px; text-transform: uppercase; }
+
+      #tenant-tabs { display: flex; gap: 8px; flex: 1 1 auto; overflow-x: auto; padding-bottom: 2px; }
+      #tenant-tabs::-webkit-scrollbar { height: 0; }
+      .tab {
+        appearance: none; cursor: pointer; text-align: left; white-space: nowrap;
+        background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+        border-radius: 8px; padding: 6px 12px; transition: .15s;
+      }
+      .tab:hover { color: var(--txt); border-color: #30384d; }
+      .tab.active { color: var(--txt); border-color: var(--accent-dim); background: #161b27; box-shadow: inset 0 -2px 0 var(--accent); }
+      .tab b { display: block; font-size: 12.5px; letter-spacing: .3px; }
+      .tab small { display: block; font-size: 9.5px; color: var(--faint); text-transform: uppercase; letter-spacing: 1px; }
+
+      .top-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+      #save-pill {
+        font-size: 11px; color: var(--ok); border: 1px solid #1f3a30; background: #0f1a16;
+        padding: 4px 9px; border-radius: 999px; opacity: 0; transition: opacity .2s;
+      }
+      #save-pill.on { opacity: 1; }
+      #save-pill::before { content: '● '; }
+      .icon-btn {
+        appearance: none; cursor: pointer; background: var(--panel); color: var(--muted);
+        border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 32px; font-size: 15px;
+      }
+      .icon-btn:hover { color: var(--txt); }
+
+      /* ── body: office + drawer ───────────────────────────────────────────── */
+      main { flex: 1 1 auto; display: flex; min-height: 0; position: relative; }
+      .stage { flex: 1 1 auto; position: relative; min-width: 0; background: #0b0b15; }
+      #office { width: 100%; height: 100%; border: 0; display: block; }
+      .stage-hint {
+        position: absolute; left: 14px; bottom: 12px; z-index: 5; pointer-events: none;
+        font-size: 11px; color: #5e6a86; background: rgba(10,12,18,.6); border: 1px solid var(--line);
+        padding: 5px 9px; border-radius: 7px; backdrop-filter: blur(4px);
+      }
+
+      aside {
+        flex: 0 0 360px; width: 360px; background: var(--panel); border-left: 1px solid var(--line);
+        overflow-y: auto; transition: transform .22s ease;
+      }
+      aside::-webkit-scrollbar { width: 9px; }
+      aside::-webkit-scrollbar-thumb { background: #232a3b; border-radius: 9px; }
+      #drawer { padding: 6px 14px 22px; }
+
+      .sec { padding: 14px 0; border-bottom: 1px solid var(--line); }
+      .sec-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+      .sec-h span { font-size: 12px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: #aeb6cc; }
+      .sec-h .hint { font-size: 10px; color: var(--faint); font-style: normal; letter-spacing: .5px; text-transform: uppercase; }
+
+      .cli-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; }
+      .cli-card b { font-size: 15px; letter-spacing: .3px; }
+      .cli-card span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+      .cli-card small { display: block; font-size: 10.5px; color: var(--faint); margin-top: 7px; line-height: 1.45; }
+
+      .fld { display: block; margin-bottom: 11px; }
+      .fld > span { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 5px; letter-spacing: .3px; }
+      .fld input[type=text], .bot input[type=text] {
+        width: 100%; background: var(--panel-2); color: var(--txt); border: 1px solid var(--line);
+        border-radius: 7px; padding: 7px 9px; font-size: 13px; font-family: inherit; outline: none;
+      }
+      .fld input:focus, .bot input:focus { border-color: var(--accent-dim); box-shadow: 0 0 0 2px rgba(245,166,35,.12); }
+
+      .swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+      .swatches.wide { gap: 8px; }
+      .sw {
+        appearance: none; cursor: pointer; width: 26px; height: 26px; border-radius: 7px;
+        border: 1px solid rgba(255,255,255,.14); padding: 0; position: relative;
+      }
+      .sw.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+      .sw.label-sw { width: auto; padding: 0 9px; height: 26px; background: var(--panel-2); color: var(--muted); font-size: 11px; }
+      .sw.label-sw.on { color: var(--txt); }
+      .note { display: block; font-size: 10.5px; color: var(--faint); margin-top: 9px; line-height: 1.45; font-style: normal; }
+
+      .room-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+      .room-card {
+        appearance: none; cursor: pointer; text-align: left; padding: 9px 10px;
+        background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; transition: .15s;
+      }
+      .room-card:hover { color: var(--txt); border-color: #30384d; }
+      .room-card.on { color: var(--txt); border-color: var(--accent-dim); box-shadow: inset 0 -2px 0 var(--accent); background: #181b27; }
+      .room-card b { display: block; font-size: 12px; font-weight: 600; letter-spacing: .2px; }
+
+      .bot {
+        background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px;
+        padding: 9px 10px 10px; margin-bottom: 9px;
+      }
+      .bot.lead { border-color: var(--accent-dim); background: #181a1a; }
+      .bot-top { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+      .bot-name { font-weight: 600; }
+      .badge { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: #0c0e14; background: var(--accent); padding: 2px 5px; border-radius: 4px; flex: 0 0 auto; }
+      .rm {
+        appearance: none; cursor: pointer; flex: 0 0 auto; width: 24px; height: 24px; line-height: 1;
+        background: transparent; color: var(--faint); border: 1px solid var(--line); border-radius: 6px; font-size: 15px;
+      }
+      .rm:hover { color: #ff7a7a; border-color: #5a2a2a; }
+      .bot-role { font-size: 11.5px !important; color: var(--muted); padding: 5px 8px !important; margin-bottom: 8px; }
+      .looks { display: flex; gap: 6px; }
+      .look {
+        appearance: none; cursor: pointer; width: 22px; height: 22px; border-radius: 50%;
+        border: 1px solid rgba(255,255,255,.16); padding: 0;
+      }
+      .look.on { box-shadow: 0 0 0 2px var(--panel-2), 0 0 0 4px var(--accent); }
+
+      .add {
+        appearance: none; cursor: pointer; width: 100%; margin-top: 4px; padding: 9px;
+        background: transparent; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; font-size: 12.5px;
+      }
+      .add:hover { color: var(--txt); border-color: #3a4660; }
+
+      .foot { padding: 14px 0 4px; }
+      .reset {
+        appearance: none; cursor: pointer; width: 100%; padding: 9px; font-size: 12px;
+        background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
+      }
+      .reset:hover { color: #ffb4b4; border-color: #4a2a2a; }
+
+      #drawer-toggle { display: none; }
+      @media (max-width: 920px) {
+        #drawer-toggle { display: inline-block; }
+        aside {
+          position: absolute; top: 0; right: 0; height: 100%; z-index: 20;
+          box-shadow: -16px 0 40px rgba(0,0,0,.5);
+        }
+        body.drawer-collapsed aside { transform: translateX(100%); }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="glyph"></div>
+        <div><b>Pixel Agents</b><small>White-Label Console</small></div>
+      </div>
+      <nav id="tenant-tabs"></nav>
+      <div class="top-right">
+        <span id="save-pill">Salvo</span>
+        <button id="drawer-toggle" class="icon-btn" title="Mostrar/ocultar painel">⚙</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="stage">
+        <iframe id="office" src="office-frame.html" title="Escritório virtual"></iframe>
+        <div class="stage-hint">Clique num agente pra focar · arraste pra mover a câmera · scroll = zoom</div>
+      </div>
+      <aside><div id="drawer"></div></aside>
+    </main>
+
+    <script type="module" src="whitelabel.js"></script>
+  </body>
+</html>

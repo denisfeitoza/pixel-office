@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Escritório — frame</title>
+    <!-- Real pixel-agents webview CSS (font @font-face resolves via ../fonts relative to the CSS) -->
+    <link rel="stylesheet" crossorigin href="office/assets/index-Fx-BAi50.css" />
+    <style>
+      html, body, #root { height: 100%; margin: 0; background: #0b0b15; overflow: hidden; }
+      #boot {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+        background: #0b0b15; color: #9aa3c0;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 2px; font-size: 12px;
+        transition: opacity .6s ease;
+      }
+      #boot.hide { opacity: 0; pointer-events: none; }
+      #boot .ring {
+        width: 36px; height: 36px; border: 3px solid #262d49; border-top-color: #f5a623;
+        border-radius: 50%; animation: spin 1s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Shrink the agent labels so the balloons don't cover the little characters, and
+         scale them with the office zoom (--label-zoom set by office-frame.js from the
+         app's "{N}x" indicator): small when zoomed out, READABLE when you zoom in. */
+      .pixel-panel.whitespace-nowrap { padding: 1px 5px !important; gap: 3px !important; border-width: 1px !important; opacity: .85; }
+      .pixel-panel.whitespace-nowrap span { font-size: clamp(8px, calc(var(--label-zoom, 4) * 3px), 30px) !important; line-height: 1.1 !important; }
+    </style>
+    <script>
+      // Force PostMessageTransport: define acquireVsCodeApi BEFORE the bundle module loads.
+      // The webview posts {type:'webviewReady'} on boot — our handshake to inject state.
+      window.__pixelReady = new Promise(function (resolve) { window.__pixelReadyResolve = resolve; });
+      window.__pixelOutbox = []; // outgoing webview msgs (e.g. saveLayout) buffered until the engine attaches
+      window.acquireVsCodeApi = function () {
+        return {
+          postMessage: function (msg) {
+            if (msg && msg.type === 'webviewReady') { window.__pixelReadyResolve(); return; }
+            // Forward everything else (saveLayout from the native editor, etc.) to office-frame.js
+            // so the client's environment edits can be captured + persisted per tenant.
+            if (window.__pixelHostMessage) window.__pixelHostMessage(msg);
+            else window.__pixelOutbox.push(msg);
+          },
+          getState: function () { return undefined; },
+          setState: function () {},
+        };
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="boot"><div class="ring"></div><div>Montando o escritório…</div></div>
+
+    <!-- The REAL pixel-agents webview bundle -->
+    <script type="module" crossorigin src="office/assets/index-Dt-uAWv0.js"></script>
+    <!-- Config-driven engine: decode assets, apply uniform, render the tenant from the parent -->
+    <script type="module" src="office-frame.js"></script>
+  </body>
+</html>
